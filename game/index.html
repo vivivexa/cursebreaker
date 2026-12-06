@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CURSEBREAKER — a word-duel game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #160608; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; color: #f3e9d2; }
+  #stage {
+    position: relative; width: 1280px; height: 720px; flex: 0 0 auto; overflow: hidden;
+    background:
+      radial-gradient(ellipse 900px 520px at 50% 38%, #6b1a22 0%, #4a1016 55%, #2b0a0e 100%);
+    border: 3px solid #c9a227; border-radius: 14px;
+    box-shadow: 0 0 60px rgba(0,0,0,.7), inset 0 0 120px rgba(0,0,0,.45);
+    transform-origin: center center;
+  }
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 18px 8px; border-bottom: 2px solid rgba(201,162,39,.55); background: linear-gradient(#3d0d12, #2b0a0e); }
+  .brand h1 { font-family: Georgia, "Times New Roman", serif; font-size: 31px; letter-spacing: 3px; color: #e8c85a; text-shadow: 0 2px 0 #5c4303, 0 0 18px rgba(232,200,90,.35); line-height: 1; }
+  .brand p { font-size: 12.5px; letter-spacing: 2.5px; color: #d8b98a; text-transform: uppercase; margin-top: 3px; }
+  #ladder { display: flex; gap: 8px; flex: 1; justify-content: center; }
+  .ladder-chip { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1.5px solid #8a6d2f; border-radius: 20px; background: rgba(0,0,0,.35); font-size: 13px; color: #cbb488; }
+  .ladder-chip.active { border-color: #ffd75e; background: rgba(201,162,39,.22); color: #fff3cf; box-shadow: 0 0 12px rgba(255,215,94,.45); }
+  .ladder-chip.down { opacity: .45; text-decoration: line-through; }
+  .ladder-initial { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a3, #c9a227 70%); color: #3d2c02; font-family: Georgia, serif; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .ladder-name { font-weight: bold; letter-spacing: .5px; }
+  .ladder-hp { font-size: 12px; opacity: .9; }
+  .head-btns { display: flex; gap: 8px; }
+  /* ---------- buttons ---------- */
+  .btn { font-family: inherit; font-weight: bold; letter-spacing: .6px; border-radius: 9px; border: 1.5px solid #8a6d2f; background: linear-gradient(#5a1a20, #3d0d12); color: #f3e9d2; padding: 9px 14px; font-size: 14px; cursor: pointer; }
+  .btn:hover:not(:disabled) { border-color: #ffd75e; color: #fff3cf; }
+  .btn:disabled { opacity: .42; cursor: default; }
+  .btn.cast { background: linear-gradient(#a4262f, #70161d); border-color: #ff8a7a; font-size: 17px; padding: 11px 26px; box-shadow: 0 0 14px rgba(255,90,42,.35); }
+  .burst-btn.ready { background: linear-gradient(#e8c85a, #a67c14); color: #2b1d02; border-color: #ffe9a3; animation: pulseGold 1s infinite alternate; }
+  .burst-btn.armed { background: linear-gradient(#ffe9a3, #e8c85a); color: #2b1d02; border-color: #fff; box-shadow: 0 0 18px rgba(255,215,94,.8); }
+  @keyframes pulseGold { from { box-shadow: 0 0 6px rgba(255,215,94,.4); } to { box-shadow: 0 0 20px rgba(255,215,94,.9); } }
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: 296px 1fr 296px; gap: 14px; padding: 12px 16px 8px; }
+  .panel { background: rgba(20,5,7,.55); border: 1.5px solid rgba(201,162,39,.5); border-radius: 12px; padding: 12px 14px; }
+  .panel h2 { font-family: Georgia, serif; font-size: 15px; letter-spacing: 2px; color: #e8c85a; text-transform: uppercase; margin-bottom: 8px; }
+  /* ---------- foe ---------- */
+  #foe-panel { text-align: center; }
+  #foe-medal { width: 112px; height: 112px; margin: 2px auto 6px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffe9a3, #c9a227 55%, #7a5c10 100%); border: 4px solid #5c4303; box-shadow: 0 4px 16px rgba(0,0,0,.6), inset 0 0 0 6px rgba(92,67,3,.35); display: flex; align-items: center; justify-content: center; }
+  #foe-medal.shaken { animation: shake .45s ease-in-out; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px) rotate(-3deg); } 55% { transform: translateX(6px) rotate(2deg); } 80% { transform: translateX(-3px); } }
+  #foe-medal-initial { font-family: Georgia, serif; font-size: 58px; font-weight: bold; color: #3d2c02; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+  #foe-name { font-family: Georgia, serif; font-size: 26px; letter-spacing: 2px; color: #fff3cf; }
+  #foe-title { font-size: 13px; color: #d8b98a; font-style: italic; }
+  #foe-taunt { font-size: 12.5px; color: #b99f72; font-style: italic; margin: 3px 0 8px; min-height: 16px; }
+  .hpbar { position: relative; height: 24px; border-radius: 12px; background: #1c0507; border: 1.5px solid #8a6d2f; overflow: hidden; }
+  .hpbar-fill { height: 100%; transition: width .6s ease; }
+  #foe-hp-fill { background: linear-gradient(#ff7a5c, #c22e2e); }
+  #player-hp-fill { background: linear-gradient(#8fe388, #3f9e4d); }
+  .hpbar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15.5px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85); letter-spacing: .5px; }
+  #foe-toll { margin-top: 9px; padding: 6px 8px; border-radius: 8px; border: 1.5px solid #c9a227; background: rgba(201,162,39,.14); color: #ffd75e; font-size: 14.5px; font-weight: bold; line-height: 1.35; }
+  #charging-banner { margin-top: 9px; padding: 7px 8px; border-radius: 8px; background: linear-gradient(#a4262f, #70161d); border: 2px solid #ff8a7a; color: #ffe3dc; font-weight: bold; font-size: 16.5px; letter-spacing: .5px; animation: pulseRed .7s infinite alternate; }
+  @keyframes pulseRed { from { box-shadow: 0 0 4px rgba(255,90,42,.4); } to { box-shadow: 0 0 18px rgba(255,90,42,.95); } }
+  #foe-word { margin-top: 10px; min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
+  .foe-word-label { font-size: 12.5px; color: #d8b98a; margin-right: 4px; }
+  .mini-tile { width: 26px; height: 30px; background: #f6ecd7; color: #1c1410; border-radius: 5px; font-weight: bold; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #b39b5e; }
+  .mini-tile.gold { background: linear-gradient(#ffe9a3, #e8c85a); border-color: #a67c14; }
+  #log { margin-top: 10px; text-align: left; border-top: 1px solid rgba(201,162,39,.35); padding-top: 8px; min-height: 52px; }
+  .log-line { font-size: 15px; line-height: 1.45; color: #e9dcc0; }
+  .log-line.foe { color: #ffb9a3; }
+  .log-line.player { color: #b9ecb2; }
+  .log-line.system { color: #ffd75e; font-weight: bold; }
+  /* ---------- center ---------- */
+  #center { display: flex; flex-direction: column; gap: 9px; }
+  .message { position: relative; z-index: 1; min-height: 24px; font-size: 16px; font-weight: bold; text-align: center; color: #f3e9d2; }
+  .message.warn { color: #ffb9a3; }
+  .message.good { color: #b9ecb2; }
+  .message.bad { color: #ff8a7a; }
+  #tray-wrap { position: relative; }
+  .duel-ring { position: absolute; left: 50%; top: 50%; width: 276px; height: 276px; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid rgba(201,162,39,.42); box-shadow: inset 0 0 0 9px rgba(201,162,39,.1), inset 0 0 0 12px rgba(201,162,39,.3), 0 0 22px rgba(201,162,39,.15); pointer-events: none; }
+  #tray { position: relative; min-height: 102px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(0,0,0,.32); border: 2px dashed rgba(201,162,39,.6); border-radius: 12px; padding: 8px; }
+  .tray-empty { font-size: 15.5px; color: #cbb488; font-style: italic; }
+  #preview { background: rgba(20,5,7,.6); border: 1.5px solid rgba(201,162,39,.55); border-radius: 12px; padding: 9px 14px; display: flex; flex-direction: column; gap: 5px; }
+  .preview-row { display: flex; gap: 10px; align-items: baseline; font-size: 17.5px; line-height: 1.32; color: #e9dcc0; }
+  .preview-row.ok { color: #b9ecb2; }
+  .preview-row.bad { color: #ff8a7a; }
+  .preview-row.warn { color: #ffb9a3; }
+  .preview-mark { width: 22px; text-align: center; font-weight: bold; flex: 0 0 auto; }
+  #rack { position: relative; display: flex; justify-content: center; gap: 4px; width: fit-content; margin: 34px auto 0; }
+  .echo-chip { position: relative; z-index: 1; align-self: center; padding: 4px 16px; border-radius: 14px; border: 1.5px solid #8a6d2f; background: rgba(0,0,0,.35); font-size: 15px; font-weight: bold; letter-spacing: .4px; color: #e8c85a; }
+  .echo-chip.idle { color: #cbb488; font-weight: normal; font-style: italic; }
+  .echo-chip.active { border-color: #ffe9a3; color: #2b1d02; background: linear-gradient(#ffe9a3, #e8c85a); box-shadow: 0 0 14px rgba(255,215,94,.65); }
+  .tray-tile.echo-start { border-color: #ffd75e; box-shadow: 0 0 0 3px rgba(255,215,94,.85), 0 3px 0 #8a6d2f; }
+  .spread-overlay { position: absolute; left: 0; top: -42px; width: 626px; height: 40px; pointer-events: none; }
+  .spread-label { position: absolute; top: -8px; transform: translateX(-50%); background: #c22e2e; color: #fff; font-size: 13px; font-weight: bold; letter-spacing: .6px; padding: 2px 9px; border-radius: 8px; border: 1.5px solid #ff8a7a; white-space: nowrap; }
+  .controls { display: flex; justify-content: center; gap: 8px; }
+  /* ---------- tiles ---------- */
+  .tile-btn { position: relative; width: 66px; height: 78px; border-radius: 10px; border: 2px solid #b39b5e; background: linear-gradient(#fff8e6, #f0dfba); color: #1c1410; cursor: pointer; box-shadow: 0 3px 0 #8a6d2f, 0 5px 10px rgba(0,0,0,.45); font-family: Georgia, serif; }
+  .tile-btn:hover:not(:disabled) { transform: translateY(-3px); border-color: #ffd75e; }
+  .tile-btn:disabled { cursor: default; }
+  .tile-btn .tile-letter { display: block; font-size: 38px; font-weight: bold; line-height: 1; margin-top: 9px; }
+  .tile-btn .tile-points { position: absolute; right: 6px; bottom: 4px; font-size: 13px; font-weight: bold; color: #7a5c10; font-family: "Trebuchet MS", Arial, sans-serif; }
+  .tile-btn.gold { border-color: #a67c14; background: linear-gradient(#fff3c4, #f3d97b); }
+  .tile-btn.cursed { border-color: #ff5a2a; background: linear-gradient(#ffe9dc, #f7c9a8); box-shadow: 0 0 14px rgba(255,90,42,.75), 0 3px 0 #8a2f10; animation: pulseRed .7s infinite alternate; }
+  .tile-btn.spent { opacity: .32; }
+  .tile-btn.shattered { border-color: #6b7280; background: linear-gradient(#d8d2c4, #b9b2a0); box-shadow: 0 3px 0 #57534a; filter: grayscale(.7); }
+  .tile-btn.shattered .tile-letter { opacity: .5; }
+  .tile-btn .crack { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .curse-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #c22e2e; color: #fff; font-size: 12px; font-weight: bold; letter-spacing: .8px; padding: 2px 7px; border-radius: 8px; border: 1.5px solid #ff8a7a; font-family: "Trebuchet MS", Arial, sans-serif; white-space: nowrap; z-index: 2; }
+  .shatter-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #3a3f4a; color: #fff; font-size: 11.5px; font-weight: bold; letter-spacing: .6px; padding: 2px 6px; border-radius: 8px; border: 1.5px solid #9fb4c7; font-family: "Trebuchet MS", Arial, sans-serif; white-space: nowrap; z-index: 2; }
+  .flame { position: absolute; top: 2px; left: 5px; color: #ff5a2a; font-size: 13px; }
+  .wax-seal { position: absolute; right: 4px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e05545, #a4262f 60%, #70161d); border: 1.5px solid #5c0f16; box-shadow: inset 0 0 0 2.5px rgba(255,227,220,.35), 0 1px 3px rgba(0,0,0,.5); }
+  .tray-tile { width: 72px; height: 84px; }
+  .tray-tile .tile-letter { font-size: 42px; }
+  /* ---------- player panel ---------- */
+  .badge { display: block; margin-top: 9px; padding: 8px 10px; border-radius: 9px; border: 1.5px solid #8a6d2f; background: rgba(0,0,0,.3); font-size: 14.5px; font-weight: bold; color: #cbb488; text-align: center; }
+  .badge.ward.on { border-color: #ffe9a3; color: #2b1d02; background: linear-gradient(#ffe9a3, #e8c85a); box-shadow: 0 0 14px rgba(255,215,94,.6); }
+  .badge.burst.ready { border-color: #ffe9a3; color: #2b1d02; background: linear-gradient(#e8c85a, #a67c14); animation: pulseGold 1s infinite alternate; }
+  .badge.burst.armed { border-color: #fff; color: #2b1d02; background: linear-gradient(#fff3c4, #e8c85a); box-shadow: 0 0 18px rgba(255,215,94,.85); }
+  .manabar { position: relative; height: 20px; margin-top: 10px; border-radius: 10px; background: #1c0507; border: 1.5px solid #8a6d2f; overflow: hidden; }
+  #mana-fill { height: 100%; background: linear-gradient(#ffe9a3, #c9a227); transition: width .5s ease; }
+  .manabar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+  #combo-state { margin-top: 10px; font-family: Georgia, serif; font-size: 19px; letter-spacing: 1px; color: #ffd75e; text-align: center; }
+  .small-state { margin-top: 7px; font-size: 13.5px; color: #cbb488; text-align: center; line-height: 1.45; }
+  /* ---------- how-to footer ---------- */
+  footer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 4px 16px 12px; }
+  .howto { font-size: 13px; line-height: 1.4; color: #e9dcc0; background: rgba(20,5,7,.5); border: 1px solid rgba(201,162,39,.4); border-radius: 9px; padding: 7px 10px; }
+  .howto strong { color: #ffd75e; }
+  /* ---------- floaters ---------- */
+  #floaters { position: absolute; inset: 0; pointer-events: none; }
+  .floater { position: absolute; font-family: Georgia, serif; font-weight: bold; font-size: 44px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); animation: floatUp 1.4s ease-out forwards; transform: translateX(var(--dx, 0px)); }
+  .floater.foe { left: 196px; top: 104px; color: #ffb9a3; }
+  .floater.player { right: 110px; top: 150px; color: #ff8a7a; font-size: 32px; }
+  .floater.burst { color: #ffd75e; font-size: 56px; }
+  .floater.ward { color: #b9ecb2; font-size: 26px; }
+  .floater.frozen { animation: none; opacity: 1; margin-top: -14px; }
+  @keyframes floatUp { 0% { opacity: 0; margin-top: 18px; } 18% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
+  /* ---------- overlays ---------- */
+  .overlay { position: absolute; inset: 0; background: rgba(12,2,4,.82); display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .overlay[hidden] { display: none; }
+  .overlay-panel { width: 860px; max-height: 660px; background: linear-gradient(#4a1016, #2b0a0e); border: 2.5px solid #c9a227; border-radius: 16px; padding: 20px 32px; box-shadow: 0 0 50px rgba(0,0,0,.8); }
+  .overlay-panel h2 { font-family: Georgia, serif; font-size: 32px; letter-spacing: 3px; color: #e8c85a; text-align: center; margin-bottom: 4px; }
+  .overlay-panel .subtitle { text-align: center; font-size: 15.5px; color: #d8b98a; font-style: italic; margin-bottom: 12px; }
+  .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 22px; font-size: 14.5px; line-height: 1.42; color: #f3e9d2; }
+  .rules-grid strong { color: #ffd75e; }
+  .toll-table { margin-top: 10px; padding: 7px 12px; border: 1.5px solid #c9a227; border-radius: 10px; background: rgba(201,162,39,.1); font-size: 14.5px; line-height: 1.42; color: #f3e9d2; }
+  .toll-table strong { color: #ffd75e; }
+  .rules-example { display: flex; gap: 6px; align-items: center; margin: 6px 0 2px; }
+  .end-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0 20px; }
+  .end-stats div { background: rgba(0,0,0,.35); border: 1px solid rgba(201,162,39,.5); border-radius: 10px; padding: 10px; text-align: center; }
+  .end-stats span { display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #cbb488; margin-bottom: 4px; }
+  .end-stats strong { font-size: 19px; color: #fff3cf; }
+  .overlay-actions { text-align: center; }
+  .overlay-actions .btn { font-size: 17px; padding: 12px 30px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="brand">
+      <h1>CURSEBREAKER</h1>
+      <p>a word-duel game</p>
+    </div>
+    <nav id="ladder" aria-label="Opponent ladder"></nav>
+    <div class="head-btns">
+      <button type="button" class="btn" id="btn-rules">RULES</button>
+      <button type="button" class="btn" id="btn-new-duel">NEW DUEL</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="foe-panel" aria-label="Opponent">
+      <div id="foe-medal"><span id="foe-medal-initial">V</span></div>
+      <div id="foe-name">VEX</div>
+      <div id="foe-title">the Needle</div>
+      <div id="foe-taunt"></div>
+      <div class="hpbar"><div class="hpbar-fill" id="foe-hp-fill"></div><span class="hpbar-text" id="foe-hp-text"></span></div>
+      <div id="foe-toll"></div>
+      <div id="charging-banner" hidden>CHARGING — next hit 18</div>
+      <div id="foe-word"></div>
+      <div id="log" aria-label="Duel log"></div>
+    </section>
+
+    <section id="center" aria-label="Your cast">
+      <div class="message" id="message" role="status"></div>
+      <div class="echo-chip idle" id="echo-chip">ECHO: start your next word with this cast's final letter (+4)</div>
+      <div id="tray-wrap"><div class="duel-ring" aria-hidden="true"></div><div id="tray" aria-label="Your word"></div></div>
+      <div id="preview" aria-label="Cast preview"></div>
+      <div id="rack" aria-label="Letter rack"></div>
+      <div class="controls">
+        <button type="button" class="btn" id="btn-shuffle">SHUFFLE</button>
+        <button type="button" class="btn" id="btn-clear">CLEAR</button>
+        <button type="button" class="btn" id="btn-hint">HINT (3)</button>
+        <button type="button" class="btn burst-btn" id="btn-burst">ARM BURST</button>
+        <button type="button" class="btn cast" id="btn-cast">CAST ⚔</button>
+      </div>
+    </section>
+
+    <section class="panel" id="player-panel" aria-label="You">
+      <h2>You — the Cursebreaker</h2>
+      <div class="hpbar"><div class="hpbar-fill" id="player-hp-fill"></div><span class="hpbar-text" id="player-hp-text"></span></div>
+      <span class="badge ward" id="ward-badge">⛉ Ward down</span>
+      <div class="manabar"><div id="mana-fill"></div><span class="manabar-text" id="mana-text">Mana 0/10</span></div>
+      <span class="badge burst" id="burst-state">Burst</span>
+      <div id="combo-state">COMBO ×1</div>
+      <div class="small-state" id="hints-state">Hints left: 3</div>
+      <div class="small-state">Type letters or click tiles · Enter = cast · Backspace = undo</div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="howto"><strong>Cast words = damage.</strong> The rack always hides a 6+ ward word. Break all three curse-lords to win.</div>
+    <div class="howto"><strong>CURSED tiles:</strong> +6 damage, −3 HP; ignored, the curse <strong>spreads</strong> (max 3). Each lord also <strong>tolls</strong> a word type — see the foe panel.</div>
+    <div class="howto"><strong>Ward + Shatter:</strong> 6+ letters (or a palindrome) blocks the next hit <strong>and its shatter</strong>. Unblocked, the foe cracks your best spare tile for a turn.</div>
+    <div class="howto"><strong>Echo, Mana &amp; Burst:</strong> start with your last word's final letter: <strong>+4</strong>. Gold J Q X Z = +2 mana; at 10, arm BURST for ×2.</div>
+  </footer>
+
+  <div id="floaters"></div>
+
+  <div class="overlay" id="overlay-rules" hidden>
+    <div class="overlay-panel">
+      <h2>HOW TO PLAY</h2>
+      <p class="subtitle">A duel of words on oxblood felt. Three curse-lords. One rack. Every cast is a wager.</p>
+      <div class="rules-grid">
+        <div><strong>Your turn.</strong> Build a word from your 9 tiles (click tiles or type; Enter casts, Backspace undoes). A valid word deals damage equal to its letter points. Your rack always hides a 6+ letter word.</div>
+        <div><strong>The curse.</strong> Each turn the foe curses a tile. Using a CURSED tile adds +6 damage but burns you for 3 HP, and the tile is replaced clean. Ignore a cursed tile and the curse spreads to a neighbour next turn — up to 3 burning tiles.</div>
+        <div><strong>Ward.</strong> Cast a word of 6+ letters — or any palindrome like LEVEL — and a brass ward blocks the foe's next hit completely, shatter included.</div>
+        <div><strong>Mana &amp; Burst.</strong> Gold letters J Q X Z in your word grant +2 mana each; 6+ letters grant +1. At 10 mana, press ARM BURST: your next cast deals double damage.</div>
+        <div><strong>Combo &amp; Echo.</strong> Back-to-back casts of 5+ letters raise your combo ×2, then ×3 (+2 damage per level); a short word resets it. <strong>Echo:</strong> start a word with the final letter of your previous cast for +4 damage — THUMB echoes into BRIGHT. The foe's cast never breaks your chain.</div>
+        <div><strong>The foe answers — and shatters.</strong> Each curse-lord casts a real word from its own rack. A hit that lands also <strong>shatters</strong> your highest-point spare tile (gold first): cracked, it is dead for your next turn, then replaced — the rack's hidden 6+ ward word always survives. Every third cast telegraphs CHARGING — fixed heavy damage, and a shatter, unless your ward is up.</div>
+        <div><strong>Win.</strong> Drop VEX (40 HP), MORA (55) and THE HEXARCH (75) to zero. You heal 15 HP after each KO. If your 60 HP runs out, the curse prevails.</div>
+        <div><strong>Controls.</strong> Click tiles or type letters · Enter = CAST · Backspace = remove · SHUFFLE rearranges · HINT (3 per duel) suggests a strong word · NEW DUEL restarts.</div>
+      </div>
+      <div class="toll-table">
+        <div><strong>Tolls</strong> — each lord taxes one word type (paid on cast, shown in the preview):</div>
+        <div><strong>VEX</strong> Short toll: words under 5 letters pay 2 HP &nbsp;·&nbsp; <strong>MORA</strong> Vowel toll: words with fewer than 2 vowels pay 2 HP &nbsp;·&nbsp; <strong>THE HEXARCH</strong> Echo toll: breaking the echo pays 3 HP</div>
+      </div>
+      <div class="rules-example">
+        <span class="mini-tile gold">J</span><span class="mini-tile">I</span><span class="mini-tile">N</span><span class="mini-tile gold">X</span><span class="mini-tile">E</span><span class="mini-tile">D</span>
+        <span style="font-size:14.5px;color:#d8b98a;">JINXED: 21 points, 6 letters → ward raised, +5 mana.</span>
+      </div>
+      <div class="overlay-actions"><button type="button" class="btn cast" id="btn-close-rules">TO THE TABLE</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-end" hidden>
+    <div class="overlay-panel">
+      <h2 id="end-title">THE HEXARCH FALLS</h2>
+      <p class="subtitle" id="end-subtitle"></p>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="overlay-actions"><button type="button" class="btn cast" id="btn-rematch">NEW DUEL</button></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
